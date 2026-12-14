@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: daphne
+          image: izz-app:local
+          imagePullPolicy: Never
+          command: ["daphne", "-b", "0.0.0.0", "-p", "8000", "izz.asgi:application"]
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: izz-config
+            - secretRef:
+                name: izz-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  type: NodePort
+  selector:
+    app: web
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: celery
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: celery
+  template:
+    metadata:
+      labels:
+        app: celery
+    spec:
+      containers:
+        - name: worker
+          image: izz-app:local
+          imagePullPolicy: Never
+          command: ["celery", "-A", "izz", "worker", "--loglevel=info", "--uid=nobody"]
+          envFrom:
+            - configMapRef:
+                name: izz-config
+            - secretRef:
+                name: izz-secret
