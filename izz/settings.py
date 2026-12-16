@@ -139,11 +139,18 @@ CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIME_ZONE = TIME_ZONE
 
+REDIS_URL = os.environ.get('REDIS_URL', 'redis://redis:6379/1')
+
 CHANNEL_LAYERS = {
     'default': {
         'BACKEND': 'channels_redis.core.RedisChannelLayer',
         'CONFIG': {
-            "hosts": [os.environ.get('REDIS_URL', 'redis://redis:6379/1')],
+            'hosts': [
+                {
+                    'address': REDIS_URL,
+                    'socket_timeout': None,
+                }
+            ],
         },
     },
 }
