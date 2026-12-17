@@ -2,5 +2,5 @@ from django.apps import AppConfig
 
 class IzzConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
-    name = 'izz'
+    name = 'train_control'
 

@@ -25,7 +25,7 @@ services:
     build: .
     container_name: django_web
     # Daphne startet die ASGI-App, damit Websockets out-of-the-box funktionieren
-    command: daphne -b 0.0.0.0 -p 8000 izz.asgi:application
+    command: daphne -b 0.0.0.0 -p 8000 train_control.asgi:application
     volumes:
       - .:/code
     ports:
@@ -46,7 +46,7 @@ services:
   celery:
     build: .
     container_name: django_celery
-    command: celery -A izz worker --loglevel=info --uid=nobody
+    command: celery -A train_control worker --loglevel=info --uid=nobody
     volumes:
       - .:/code
     environment:

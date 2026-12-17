@@ -14,9 +14,9 @@ spec:
     spec:
       containers:
         - name: daphne
-          image: izz-app:local
+          image: train_control-app:local
           imagePullPolicy: Never
-          command: ["daphne", "-b", "0.0.0.0", "-p", "8000", "izz.asgi:application"]
+          command: ["daphne", "-b", "0.0.0.0", "-p", "8000", "train_control.asgi:application"]
           ports:
             - containerPort: 8000
           envFrom:
@@ -55,7 +55,7 @@ spec:
         - name: worker
           image: izz-app:local
           imagePullPolicy: Never
-          command: ["celery", "-A", "izz", "worker", "--loglevel=info", "--uid=nobody"]
+          command: ["celery", "-A", "train_control", "worker", "--loglevel=info", "--uid=nobody"]
           envFrom:
             - configMapRef:
                 name: izz-config

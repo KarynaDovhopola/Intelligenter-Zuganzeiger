@@ -30,7 +30,7 @@ spec:
             - containerPort: 5432
           envFrom:
             - configMapRef:
-                name: izz-config
+                name: train_control-config
             - secretRef:
                 name: izz-secret
           volumeMounts:
