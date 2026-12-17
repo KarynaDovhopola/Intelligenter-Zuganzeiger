@@ -1,0 +1,5 @@
+---
+project_dir: "{{ playbook_dir }}/.."
+k8s_manifests_dir: "{{ project_dir }}/k8s"
+image_name: "izz-app:local"
+load_fixtures: false

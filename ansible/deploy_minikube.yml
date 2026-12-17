@@ -1,0 +1,28 @@
+---
+- name: Deploy Intelligenter Zuganzeiger to Minikube
+  hosts: k8s_hosts
+  gather_facts: false
+  tasks:
+    - name: Check if Minikube is already running
+      ansible.builtin.command: minikube status
+      register: minikube_status
+      changed_when: false
+      failed_when: false
+    - name: Start Minikube with Docker driver if needed
+      ansible.builtin.command: minikube start --driver=docker
+      when: minikube_status.rc != 0
+    - name: Build Docker image for the project
+      ansible.builtin.command:
+        cmd: docker build -t {{ image_name }} .
+        chdir: "{{ project_dir }}"
+    - name: Load built image into Minikube
+      ansible.builtin.command: minikube image load {{ image_name }}
+    - name: Apply Kubernetes manifests
+      ansible.builtin.command: kubectl apply -f {{ k8s_manifests_dir }}/
+    - name: Wait until web deployment is available
+      ansible.builtin.command: kubectl wait --for=condition=available --timeout=180s deployment/web
+    - name: Run Django database migrations
+      ansible.builtin.command: kubectl exec deploy/web -- python manage.py migrate
+    - name: Load default fixtures when requested
+      ansible.builtin.command: kubectl exec deploy/web -- python manage.py loaddata default_data
+      when: load_fixtures | bool
