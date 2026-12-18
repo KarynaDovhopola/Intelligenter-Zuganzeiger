@@ -1,0 +1,84 @@
+---
+- name: Local Deployment /Bereitstellung von Intellegenter-Zuganzeiger in Minikube
+  hosts: k8s_servers
+
+  vars:
+    app_name: "izz-app"
+    app_image: "izz-app:local"
+    project_dir: "/home/devops/Intelligenter-Zuganzeiger"
+  tasks:
+    - name: 1. Installation von Docker und Dienstprogrammen
+      become: true
+      apt:
+        name:
+          - conntrack
+          - curl
+          - docker.io
+          - snapd
+        state: present
+        update_cache: yes
+
+    - name: 2. Hinzufügen des Benutzers devops zur Gruppe docker
+      become: true
+      user:
+        name: devops
+        groups: docker
+        append: yes
+
+    - name: 3. kubectl-Installation über snap
+      become: true
+      command: snap install kubectl --classic
+      args:
+        creates: /snap/bin/kubectl
+
+    - name: 4. Download und Installation der Minikube
+      become: true
+      shell: |
+        GH_DOMAIN="github.com"
+        GH_PATH="kubernetes/minikube/releases/latest/download/minikube_latest_amd64.deb"
+        curl -LO "https://${GH_DOMAIN}/${GH_PATH}"
+        dpkg -i minikube_latest_amd64.deb
+        rm -f minikube_latest_amd64.deb
+      args:
+        creates: /usr/bin/minikube
+
+    - name: 5. Starten von Minikube mit dem Docker-Treiber
+      become: false
+      shell: sg docker -c "/usr/bin/minikube start --driver=docker --memory=2200mb"
+      args:
+        creates: /home/devops/.minikube/profiles/minikube/config.json
+
+    - name: 6. Aufloesung externer Hosts in Django (ALLOWED_HOSTS)
+      lineinfile:
+        path: "{{ project_dir }}/izz/settings.py"
+        regexp: '^ALLOWED_HOSTS\s*='
+        line: "ALLOWED_HOSTS = ['*']"
+
+    - name: 7. Erstellen die Anwendung des Docker-Images
+      become: false
+      shell: sg docker -c "docker build -t {{ app_image }} ."
+      args:
+        chdir: "{{ project_dir }}"
+
+    - name: 8. Laden eines Images in Minikube
+      become: false
+      shell: sg docker -c "minikube image load {{ app_image }}"
+
+    - name: 9. Anwenden der Manifeste aus dem Ordner k8s/
+      become: false
+      command: /snap/bin/kubectl apply -f {{ project_dir }}/k8s/
+
+    - name: 10. Warten auf den Start des Webservers und der Datenbank
+      become: false
+      command: /snap/bin/kubectl rollout status deployment/{{ item }} --timeout=180s
+      loop:
+        - db
+        - web
+
+    - name: 11. Ausführung von Migrationen, statischen Daten und Fixtures
+      become: false
+      command: /snap/bin/kubectl exec deploy/web -- {{ item }}
+      loop:
+        - python manage.py migrate --noinput
+        - python manage.py loaddata default_data
+        - python manage.py collectstatic --noinput
